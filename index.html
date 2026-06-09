@@ -55,26 +55,29 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 8px 0 2px;
+      padding: 10px 18px;
+      background: rgba(11,24,41,0.7);
+      border-bottom: 1px solid rgba(56,189,248,0.07);
       font-family: 'Space Mono', monospace;
       font-size: 10px;
       letter-spacing: 1px;
     }
     .conn-dot {
-      width: 8px; height: 8px;
+      width: 7px; height: 7px;
       border-radius: 50%;
       background: #ef4444;
+      flex-shrink: 0;
       transition: background 0.4s;
     }
     .conn-dot.ok  { background: #22c55e; box-shadow: 0 0 6px #22c55e88; }
     .conn-dot.mid { background: #f59e0b; }
-    .conn-label   { color: #475569; }
+    .conn-label   { color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* ── PANEL ── */
     .panel {
       max-width: 440px;
-      margin: -16px auto 0;
-      padding: 0 18px 36px;
+      margin: 0 auto;
+      padding: 20px 18px 40px;
       position: relative;
       z-index: 2;
     }
@@ -82,16 +85,27 @@
     /* ── ENCABEZADO ── */
     .header {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 20px;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 22px;
     }
+
+    /* Fila superior: título + badge en la misma línea */
+    .header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
     .app-title {
-      font-size: 22px;
+      font-size: clamp(18px, 5.5vw, 24px);
       font-weight: 700;
       letter-spacing: 4px;
       color: #38bdf8;
       line-height: 1;
+      flex-shrink: 1;
+      min-width: 0;
     }
     .app-title span {
       display: block;
@@ -99,8 +113,9 @@
       font-family: 'Space Mono', monospace;
       letter-spacing: 2px;
       color: rgba(56,189,248,0.4);
-      margin-top: 3px;
+      margin-top: 5px;
     }
+
     .mode-badge {
       font-family: 'Space Mono', monospace;
       font-size: 10px;
@@ -108,8 +123,11 @@
       color: #0ea5e9;
       background: rgba(14,165,233,0.1);
       border: 1px solid rgba(14,165,233,0.35);
-      padding: 6px 12px;
-      border-radius: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      align-self: flex-start;
     }
 
     /* ── SENSORES ── */
@@ -123,7 +141,7 @@
       background: #0b1829;
       border: 1px solid rgba(56,189,248,0.12);
       border-radius: 14px;
-      padding: 16px 14px 12px;
+      padding: 18px 14px 14px;
       text-align: center;
       position: relative;
       overflow: hidden;
@@ -138,15 +156,15 @@
     .sensor-card.hum::before {
       background: linear-gradient(90deg, transparent, rgba(56,189,248,0.5), transparent);
     }
-    .sensor-val      { font-size: 46px; font-weight: 700; color: #f43f5e; line-height: 1; }
-    .sensor-val.hum  { font-size: 36px; color: #38bdf8; }
-    .sensor-unit     { font-size: 14px; color: #475569; font-weight: 600; }
+    .sensor-val      { font-size: clamp(38px, 11vw, 50px); font-weight: 700; color: #f43f5e; line-height: 1; }
+    .sensor-val.hum  { font-size: clamp(30px, 9vw, 40px); color: #38bdf8; }
+    .sensor-unit     { font-size: 14px; color: #475569; font-weight: 600; margin-top: 2px; }
     .sensor-label    {
       font-family: 'Space Mono', monospace;
       font-size: 8px;
       letter-spacing: 2px;
       color: #334155;
-      margin-top: 5px;
+      margin-top: 6px;
     }
 
     /* ── SECCIÓN GENÉRICA ── */
@@ -157,12 +175,12 @@
       color: #334155;
       text-transform: uppercase;
       margin-bottom: 10px;
-      margin-top: 18px;
+      margin-top: 4px;
     }
     .divider {
       height: 1px;
       background: linear-gradient(90deg, transparent, rgba(56,189,248,0.15), transparent);
-      margin: 16px 0;
+      margin: 18px 0;
     }
 
     /* ── BOTONES GENÉRICOS ── */
@@ -170,7 +188,7 @@
       background: #0b1829;
       border: 1px solid rgba(255,255,255,0.07);
       color: #64748b;
-      padding: 14px 8px;
+      padding: 15px 8px;
       font-size: 12px;
       font-weight: 700;
       letter-spacing: 1px;
@@ -184,28 +202,24 @@
     }
     .btn:active { transform: scale(0.97); }
 
-    /* Modo ventiladores — azul */
     .btn.aire.active {
       background: rgba(14,165,233,0.12);
       border-color: rgba(14,165,233,0.5);
       color: #38bdf8;
       box-shadow: 0 0 14px rgba(14,165,233,0.15);
     }
-    /* Turbo — rojo */
     .btn.danger.active {
       background: rgba(239,68,68,0.12);
       border-color: rgba(239,68,68,0.5);
       color: #f87171;
       box-shadow: 0 0 14px rgba(239,68,68,0.15);
     }
-    /* Base AUTO — verde */
     .btn.success.active {
       background: rgba(16,185,129,0.12);
       border-color: rgba(16,185,129,0.5);
       color: #34d399;
       box-shadow: 0 0 14px rgba(16,185,129,0.15);
     }
-    /* Base izq/der — ámbar cuando activo */
     .btn.base.active {
       background: rgba(245,158,11,0.12);
       border-color: rgba(245,158,11,0.5);
@@ -219,7 +233,7 @@
 
     .footer {
       text-align: center;
-      margin-top: 28px;
+      margin-top: 32px;
       font-family: 'Space Mono', monospace;
       font-size: 8px;
       letter-spacing: 2px;
@@ -245,12 +259,14 @@
   <div class="panel">
 
     <div class="header">
-      <div class="app-title">
-        AIRE INTELIGENTE
-        <span>ESP32 · DHT11 · MQTT</span>
-      </div>
-      <div class="mode-badge">
-        AIRE: <strong id="lbl-modo">---</strong>
+      <div class="header-top">
+        <div class="app-title">
+          AIRE INTELIGENTE
+          <span>ESP32 · DHT11 · MQTT</span>
+        </div>
+        <div class="mode-badge">
+          AIRE: <strong id="lbl-modo">---</strong>
+        </div>
       </div>
     </div>
 
@@ -293,16 +309,11 @@
   </div>
 
   <script>
-    // ══════════════════════════════════════════
-    //  >>>  CAMBIA ESTOS 3 VALORES  <<<
-    //  (los mismos que pusiste en el .ino)
-    // ══════════════════════════════════════════
     const MQTT_HOST = "5c287abc14b745fca8ee2cf46a2ccca0.s1.eu.hivemq.cloud";
     const MQTT_USER = "Admin";
     const MQTT_PASS = "12345";
-    // ══════════════════════════════════════════
 
-    const MQTT_PORT        = 8884;   // WebSocket TLS para navegadores
+    const MQTT_PORT        = 8884;
     const TOPIC_TEMP        = "aire/temperatura";
     const TOPIC_HUM         = "aire/humedad";
     const TOPIC_MODO_ESTADO = "aire/modo/estado";
@@ -326,7 +337,7 @@
       username: MQTT_USER,
       password: MQTT_PASS,
       clientId: "WebApp-" + Math.random().toString(16).slice(2, 8),
-      reconnectPeriod: 3000, 
+      reconnectPeriod: 3000,
     });
 
     client.on("connect", () => {
@@ -339,22 +350,15 @@
 
     client.on("message", (topic, message) => {
       const val = message.toString().trim();
-
-      if (topic === TOPIC_TEMP) {
-        document.getElementById("temp").textContent = val;
-      }
-      if (topic === TOPIC_HUM) {
-        document.getElementById("hum").textContent = val;
-      }
+      if (topic === TOPIC_TEMP) document.getElementById("temp").textContent = val;
+      if (topic === TOPIC_HUM)  document.getElementById("hum").textContent  = val;
       if (topic === TOPIC_MODO_ESTADO) {
-        // Actualizar badge y botones de aire
         document.getElementById("lbl-modo").textContent = val.replace("_", " ");
         document.querySelectorAll(".btn.aire").forEach(b => b.classList.remove("active"));
         const b = document.getElementById(val);
         if (b) b.classList.add("active");
       }
       if (topic === TOPIC_BASE_ESTADO) {
-        // Actualizar botones de base
         ["BASE_IZQUIERDA","BASE_DERECHA","BASE_AUTO"].forEach(id => {
           document.getElementById(id).classList.remove("active");
         });
@@ -364,18 +368,10 @@
       }
     });
 
-    function enviarModo(modo) {
-      if (!client.connected) return;
-      client.publish(TOPIC_MODO_CMD, modo);
-    }
-
-    function enviarBase(cmd) {
-      if (!client.connected) return;
-      client.publish(TOPIC_BASE_CMD, cmd);
-    }
+    function enviarModo(modo) { if (client.connected) client.publish(TOPIC_MODO_CMD, modo); }
+    function enviarBase(cmd)  { if (client.connected) client.publish(TOPIC_BASE_CMD, cmd);  }
   </script>
 
   <script type="module" src="https://unpkg.com/@splinetool/viewer@1.12.97/build/spline-viewer.js"></script>
 </body>
 </html>
-MQTT_HOST
