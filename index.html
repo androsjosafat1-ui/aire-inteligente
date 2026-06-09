@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Climatizador Inteligente</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/mqtt@5.3.4/dist/mqtt.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      background: #060d18;
+      color: #fff;
+      min-height: 100vh;
+    }
+
+    /* ── SPLINE 3D ── */
+    .spline-wrapper {
+      position: relative;
+      width: 100%;
+      height: 55vw;
+      max-height: 340px;
+      min-height: 220px;
+      background: #080f1e;
+      overflow: hidden;
+    }
+    .spline-wrapper spline-viewer {
+      width: 100%; height: 100%; display: block;
+    }
+    .spline-wrapper::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 60px;
+      background: linear-gradient(to bottom, transparent, #060d18);
+      pointer-events: none;
+    }
+    .spline-tag {
+      position: absolute;
+      top: 12px; left: 16px;
+      font-family: 'Space Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: rgba(56,189,248,0.45);
+      pointer-events: none;
+    }
+
+    /* ── ESTADO CONEXIÓN ── */
+    .conn-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 0 2px;
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 1px;
+    }
+    .conn-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      transition: background 0.4s;
+    }
+    .conn-dot.ok  { background: #22c55e; box-shadow: 0 0 6px #22c55e88; }
+    .conn-dot.mid { background: #f59e0b; }
+    .conn-label   { color: #475569; }
+
+    /* ── PANEL ── */
+    .panel {
+      max-width: 440px;
+      margin: -16px auto 0;
+      padding: 0 18px 36px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ── ENCABEZADO ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .app-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      color: #38bdf8;
+      line-height: 1;
+    }
+    .app-title span {
+      display: block;
+      font-size: 9px;
+      font-family: 'Space Mono', monospace;
+      letter-spacing: 2px;
+      color: rgba(56,189,248,0.4);
+      margin-top: 3px;
+    }
+    .mode-badge {
+      font-family: 'Space Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: #0ea5e9;
+      background: rgba(14,165,233,0.1);
+      border: 1px solid rgba(14,165,233,0.35);
+      padding: 6px 12px;
+      border-radius: 6px;
+    }
+
+    /* ── SENSORES ── */
+    .sensors {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .sensor-card {
+      background: #0b1829;
+      border: 1px solid rgba(56,189,248,0.12);
+      border-radius: 14px;
+      padding: 16px 14px 12px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .sensor-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(244,63,94,0.5), transparent);
+    }
+    .sensor-card.hum::before {
+      background: linear-gradient(90deg, transparent, rgba(56,189,248,0.5), transparent);
+    }
+    .sensor-val      { font-size: 46px; font-weight: 700; color: #f43f5e; line-height: 1; }
+    .sensor-val.hum  { font-size: 36px; color: #38bdf8; }
+    .sensor-unit     { font-size: 14px; color: #475569; font-weight: 600; }
+    .sensor-label    {
+      font-family: 'Space Mono', monospace;
+      font-size: 8px;
+      letter-spacing: 2px;
+      color: #334155;
+      margin-top: 5px;
+    }
+
+    /* ── SECCIÓN GENÉRICA ── */
+    .section-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 8px;
+      letter-spacing: 3px;
+      color: #334155;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      margin-top: 18px;
+    }
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(56,189,248,0.15), transparent);
+      margin: 16px 0;
+    }
+
+    /* ── BOTONES GENÉRICOS ── */
+    .btn {
+      background: #0b1829;
+      border: 1px solid rgba(255,255,255,0.07);
+      color: #64748b;
+      padding: 14px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Rajdhani', sans-serif;
+      text-transform: uppercase;
+      -webkit-tap-highlight-color: transparent;
+      width: 100%;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    /* Modo ventiladores — azul */
+    .btn.aire.active {
+      background: rgba(14,165,233,0.12);
+      border-color: rgba(14,165,233,0.5);
+      color: #38bdf8;
+      box-shadow: 0 0 14px rgba(14,165,233,0.15);
+    }
+    /* Turbo — rojo */
+    .btn.danger.active {
+      background: rgba(239,68,68,0.12);
+      border-color: rgba(239,68,68,0.5);
+      color: #f87171;
+      box-shadow: 0 0 14px rgba(239,68,68,0.15);
+    }
+    /* Base AUTO — verde */
+    .btn.success.active {
+      background: rgba(16,185,129,0.12);
+      border-color: rgba(16,185,129,0.5);
+      color: #34d399;
+      box-shadow: 0 0 14px rgba(16,185,129,0.15);
+    }
+    /* Base izq/der — ámbar cuando activo */
+    .btn.base.active {
+      background: rgba(245,158,11,0.12);
+      border-color: rgba(245,158,11,0.5);
+      color: #fbbf24;
+      box-shadow: 0 0 14px rgba(245,158,11,0.1);
+    }
+
+    /* ── GRIDS ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr;     gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+    .footer {
+      text-align: center;
+      margin-top: 28px;
+      font-family: 'Space Mono', monospace;
+      font-size: 8px;
+      letter-spacing: 2px;
+      color: #1e2d42;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── VISOR 3D SPLINE ── -->
+  <div class="spline-wrapper">
+    <spline-viewer url="https://prod.spline.design/jK6qNOTRu6eEjqGK/scene.splinecode"></spline-viewer>
+    <div class="spline-tag">&#9632; MODELO 3D INTERACTIVO</div>
+  </div>
+
+  <!-- ── BARRA DE ESTADO MQTT ── -->
+  <div class="conn-bar">
+    <div class="conn-dot" id="connDot"></div>
+    <span class="conn-label" id="connLabel">CONECTANDO AL BROKER...</span>
+  </div>
+
+  <!-- ── PANEL DE CONTROL ── -->
+  <div class="panel">
+
+    <div class="header">
+      <div class="app-title">
+        AIRE INTELIGENTE
+        <span>ESP32 · DHT11 · MQTT</span>
+      </div>
+      <div class="mode-badge">
+        AIRE: <strong id="lbl-modo">---</strong>
+      </div>
+    </div>
+
+    <!-- Sensores -->
+    <div class="sensors">
+      <div class="sensor-card">
+        <div class="sensor-val"><span id="temp">--.-</span></div>
+        <div class="sensor-unit">°C</div>
+        <div class="sensor-label">TEMPERATURA</div>
+      </div>
+      <div class="sensor-card hum">
+        <div class="sensor-val hum"><span id="hum">--.-</span></div>
+        <div class="sensor-unit">%</div>
+        <div class="sensor-label">HUMEDAD</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Control de oscilador (motor base) -->
+    <div class="section-label">&#9632; Control de oscilador (1/4 vuelta lenta)</div>
+    <div class="grid-3">
+      <button id="BASE_IZQUIERDA" class="btn base" onclick="enviarBase('izquierda')">◀ IZQ</button>
+      <button id="BASE_DERECHA"   class="btn base" onclick="enviarBase('derecha')">DER ▶</button>
+      <button id="BASE_AUTO"      class="btn success" onclick="enviarBase('auto')">AUTO ↻</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Potencia del aire -->
+    <div class="section-label">&#9632; Potencia del aire</div>
+    <div class="grid-2">
+      <button id="AUTO"    class="btn aire"          onclick="enviarModo('AUTO')">Automático</button>
+      <button id="MAN_OFF" class="btn aire"          onclick="enviarModo('MAN_OFF')">Apagado</button>
+      <button id="MAN_MED" class="btn aire"          onclick="enviarModo('MAN_MED')">Medio</button>
+      <button id="MAN_MAX" class="btn aire danger"   onclick="enviarModo('MAN_MAX')">&#9889; Turbo</button>
+    </div>
+
+    <div class="footer">ICO · INGENIERÍA · ESP32 · HIVEMQ CLOUD</div>
+  </div>
+
+  <script>
+    // ══════════════════════════════════════════
+    //  >>>  CAMBIA ESTOS 3 VALORES  <<<
+    //  (los mismos que pusiste en el .ino)
+    // ══════════════════════════════════════════
+    const MQTT_HOST = "5c287abc14b745fca8ee2cf46a2ccca0.s1.eu.hivemq.cloud";
+    const MQTT_USER = "Admin";
+    const MQTT_PASS = "12345";
+    // ══════════════════════════════════════════
+
+    const MQTT_PORT        = 8884;   // WebSocket TLS para navegadores
+    const TOPIC_TEMP        = "aire/temperatura";
+    const TOPIC_HUM         = "aire/humedad";
+    const TOPIC_MODO_ESTADO = "aire/modo/estado";
+    const TOPIC_BASE_ESTADO = "aire/base/estado";
+    const TOPIC_MODO_CMD    = "aire/modo/cmd";
+    const TOPIC_BASE_CMD    = "aire/base/cmd";
+
+    const dot   = document.getElementById("connDot");
+    const label = document.getElementById("connLabel");
+
+    function setEstado(s) {
+      dot.className = "conn-dot " + (s === "ok" ? "ok" : s === "mid" ? "mid" : "");
+      label.textContent = {
+        ok:  "CONECTADO A HIVEMQ CLOUD",
+        mid: "RECONECTANDO...",
+        err: "SIN CONEXIÓN AL BROKER"
+      }[s] || "...";
+    }
+
+    const client = mqtt.connect(`wss://${MQTT_HOST}:${MQTT_PORT}/mqtt`, {
+      username: MQTT_USER,
+      password: MQTT_PASS,
+      clientId: "WebApp-" + Math.random().toString(16).slice(2, 8),
+      reconnectPeriod: 3000, 
+    });
+
+    client.on("connect", () => {
+      setEstado("ok");
+      client.subscribe([TOPIC_TEMP, TOPIC_HUM, TOPIC_MODO_ESTADO, TOPIC_BASE_ESTADO]);
+    });
+    client.on("reconnect", () => setEstado("mid"));
+    client.on("error",     () => setEstado("err"));
+    client.on("offline",   () => setEstado("err"));
+
+    client.on("message", (topic, message) => {
+      const val = message.toString().trim();
+
+      if (topic === TOPIC_TEMP) {
+        document.getElementById("temp").textContent = val;
+      }
+      if (topic === TOPIC_HUM) {
+        document.getElementById("hum").textContent = val;
+      }
+      if (topic === TOPIC_MODO_ESTADO) {
+        // Actualizar badge y botones de aire
+        document.getElementById("lbl-modo").textContent = val.replace("_", " ");
+        document.querySelectorAll(".btn.aire").forEach(b => b.classList.remove("active"));
+        const b = document.getElementById(val);
+        if (b) b.classList.add("active");
+      }
+      if (topic === TOPIC_BASE_ESTADO) {
+        // Actualizar botones de base
+        ["BASE_IZQUIERDA","BASE_DERECHA","BASE_AUTO"].forEach(id => {
+          document.getElementById(id).classList.remove("active");
+        });
+        if (val === "IZQUIERDA") document.getElementById("BASE_IZQUIERDA").classList.add("active");
+        if (val === "DERECHA")   document.getElementById("BASE_DERECHA").classList.add("active");
+        if (val === "AUTO")      document.getElementById("BASE_AUTO").classList.add("active");
+      }
+    });
+
+    function enviarModo(modo) {
+      if (!client.connected) return;
+      client.publish(TOPIC_MODO_CMD, modo);
+    }
+
+    function enviarBase(cmd) {
+      if (!client.connected) return;
+      client.publish(TOPIC_BASE_CMD, cmd);
+    }
+  </script>
+
+  <script type="module" src="https://unpkg.com/@splinetool/viewer@1.12.97/build/spline-viewer.js"></script>
+</body>
+</html>
+MQTT_HOST
